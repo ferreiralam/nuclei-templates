@@ -1,0 +1,549 @@
+id: mantra-api-keys-leak
+
+info:
+  name: Mantra - API Keys & Secrets Leak in JS/HTML
+  author: lemacc
+  severity: high
+  description: |
+    Substitui o fluxo do brosck/mantra e incorpora os formatos detectaveis do
+    streaak/keyhacks. Faz requisicao a URLs (arquivos JS e paginas HTML) e aplica
+    regex de alta confianca para detectar vazamento de API keys, tokens e segredos
+    no corpo da resposta. Apenas chaves com formato distinto sao cobertas; servicos
+    do KeyHacks validados unicamente por header (Algolia, Pendo, Azure tenant,
+    PivotalTracker, etc.) nao possuem padrao detectavel e ficam de fora por design.
+  reference:
+    - https://github.com/brosck/mantra
+    - https://github.com/streaak/keyhacks
+  tags: exposure,secret,token,apikey,js,leak,mantra,keyhacks
+  metadata:
+    max-request: 1
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}"
+
+    max-size: 5242880
+    redirects: true
+    max-redirects: 2
+
+    matchers-condition: or
+    matchers:
+      - type: regex
+        name: aws-access-key-id
+        part: body
+        regex:
+          - 'AKIA[0-9A-Z]{16}'
+
+      - type: regex
+        name: aws-mws-auth-token
+        part: body
+        regex:
+          - 'amzn\.mws\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
+
+      - type: regex
+        name: google-api-key
+        part: body
+        regex:
+          - 'AIza[0-9A-Za-z\-_]{35}'
+
+      - type: regex
+        name: google-recaptcha-key
+        part: body
+        regex:
+          - '6L[0-9A-Za-z\-_]{38}'
+
+      - type: regex
+        name: google-oauth-token
+        part: body
+        regex:
+          - 'ya29\.[0-9A-Za-z\-_]+'
+
+      - type: regex
+        name: slack-token
+        part: body
+        regex:
+          - 'xox[pboa]-[0-9]{12}-[0-9]{12}-[0-9]{12}-[a-z0-9]{32}'
+
+      - type: regex
+        name: slack-webhook
+        part: body
+        regex:
+          - 'https://hooks\.slack\.com/services/T[a-zA-Z0-9_]{8}/B[a-zA-Z0-9_]{8}/[a-zA-Z0-9_]{24}'
+
+      - type: regex
+        name: stripe-live-secret-key
+        part: body
+        regex:
+          - 'sk_live_[0-9a-zA-Z]{24}'
+          - 'sk_live_[0-9a-z]{32}'
+
+      - type: regex
+        name: stripe-restricted-key
+        part: body
+        regex:
+          - 'rk_live_[0-9a-zA-Z]{24}'
+
+      - type: regex
+        name: square-access-token-legacy
+        part: body
+        regex:
+          - 'sq0atp-[0-9A-Za-z\-_]{22}'
+
+      - type: regex
+        name: square-oauth-secret
+        part: body
+        regex:
+          - 'sq0csp-[0-9A-Za-z\-_]{43}'
+
+      - type: regex
+        name: square-oauth-access-token
+        part: body
+        regex:
+          - 'EAAA[a-zA-Z0-9_\-]{60}'
+
+      - type: regex
+        name: square-app-id-or-secret
+        part: body
+        regex:
+          - 'sq0[a-z]{3}-[0-9A-Za-z\-_]{22,43}'
+
+      - type: regex
+        name: twilio-api-key-sid
+        part: body
+        regex:
+          - 'SK[0-9a-fA-F]{32}'
+
+      - type: regex
+        name: twilio-account-sid
+        part: body
+        regex:
+          - 'AC[a-zA-Z0-9_\-]{32}'
+
+      - type: regex
+        name: mailgun-key
+        part: body
+        regex:
+          - 'key-[0-9a-zA-Z]{32}'
+
+      - type: regex
+        name: mailchimp-api-key
+        part: body
+        regex:
+          - '[0-9a-f]{32}-us[0-9]{1,2}'
+
+      - type: regex
+        name: sendgrid-api-key
+        part: body
+        regex:
+          - 'SG\.[a-zA-Z0-9_\-]{22}\.[a-zA-Z0-9_\-]{43}'
+
+      - type: regex
+        name: facebook-access-token
+        part: body
+        regex:
+          - 'EAACEdEose0cBA[0-9A-Za-z]+'
+
+      - type: regex
+        name: paypal-braintree-access-token
+        part: body
+        regex:
+          - 'access_token\$production\$[0-9a-z]{16}\$[0-9a-f]{32}'
+
+      - type: regex
+        name: heroku-api-key
+        part: body
+        regex:
+          - '(?i)heroku.{0,30}[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}'
+
+      - type: regex
+        name: github-personal-access-token
+        part: body
+        regex:
+          - 'gh[pousr]_[0-9A-Za-z]{36}'
+
+      - type: regex
+        name: github-fine-grained-pat
+        part: body
+        regex:
+          - 'github_pat_[0-9A-Za-z]{22}_[0-9A-Za-z]{59}'
+
+      - type: regex
+        name: github-token-in-url
+        part: body
+        regex:
+          - '[a-zA-Z0-9_-]*:[a-zA-Z0-9_\-]+@github\.com'
+
+      - type: regex
+        name: gitlab-personal-access-token
+        part: body
+        regex:
+          - 'glpat-[0-9A-Za-z\-_]{20}'
+
+      - type: regex
+        name: npm-access-token
+        part: body
+        regex:
+          - 'npm_[0-9A-Za-z]{36}'
+
+      - type: regex
+        name: telegram-bot-token
+        part: body
+        regex:
+          - '[0-9]{8,10}:AA[0-9A-Za-z\-_]{33}'
+
+      - type: regex
+        name: twitter-bearer-token
+        part: body
+        regex:
+          - 'AAAAAAAAAAAAAAAAAAAAAA[a-zA-Z0-9%]{35,}'
+
+      - type: regex
+        name: twitter-secret
+        part: body
+        regex:
+          - "(?i)twitter.{0,30}['\"\\s][0-9a-zA-Z]{35,44}['\"\\s]"
+
+      - type: regex
+        name: facebook-secret
+        part: body
+        regex:
+          - "(?i)facebook.{0,30}['\"\\s][0-9a-f]{32}['\"\\s]"
+
+      - type: regex
+        name: cloudflare-api-token
+        part: body
+        regex:
+          - 'v1\.0-[a-f0-9]{24}-[a-f0-9]{146}'
+
+      - type: regex
+        name: shopify-access-token
+        part: body
+        regex:
+          - 'shp(at|ca|pa|ss)_[a-fA-F0-9]{32}'
+
+      - type: regex
+        name: mapbox-secret-token
+        part: body
+        regex:
+          - 'sk\.eyJ[a-zA-Z0-9_\-]+\.[a-zA-Z0-9_\-]+'
+
+      - type: regex
+        name: microsoft-teams-webhook
+        part: body
+        regex:
+          - 'https://[a-zA-Z0-9-]+\.webhook\.office\.com/webhookb2/[a-zA-Z0-9@-]+/IncomingWebhook/[a-zA-Z0-9]+/[a-f0-9-]+'
+
+      - type: regex
+        name: jwt-token
+        part: body
+        regex:
+          - 'eyJ[A-Za-z0-9_\-]{10,}\.eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}'
+
+      - type: regex
+        name: rsa-private-key
+        part: body
+        regex:
+          - '-----BEGIN RSA PRIVATE KEY-----'
+
+      - type: regex
+        name: private-key
+        part: body
+        regex:
+          - '-----BEGIN PRIVATE KEY-----'
+
+      - type: regex
+        name: firebase-database-url
+        part: body
+        regex:
+          - 'sk-(proj|svcacct|admin)?-?[A-Za-z0-9_\\-]*T3BlbkFJ[A-Za-z0-9_\\-]+'
+          - 'sk-ant-api03-[\\w\\-]{93}AA'
+          - 'sk-ant-oat01-[\\w\\-]{86}'
+          - 'AIzaSy[A-Za-z0-9_\\-]{33}'
+          - 'hf_[a-zA-Z0-9]{34,}'
+          - 'xai-[A-Za-z0-9]{80}'
+          - 'pplx-[A-Za-z0-9]{48}'
+          - 'gsk_[A-Za-z0-9]{52}'
+          - 'lsv2_(pt|sk)_[a-f0-9]{32}_[a-f0-9]{10}'
+          - 'vc[pioacr]_[A-Za-z0-9]{20,}'
+          - 'sb_secret_[A-Za-z0-9_\\-]{32,}'
+          - 'sbp_[a-f0-9]{40,}'
+          - 'ph[srx]_[A-Za-z0-9]{32,}'
+          - 'cf(at|ut|k)_[A-Za-z0-9_\\-]{32,}'
+          - '[a-z0-9.-]+\.firebaseio\.com'
+
+      - type: regex
+        name: basic-auth-header
+        part: body
+        regex:
+          - 'Basic [A-Za-z0-9+/]{15,}'
+
+      - type: regex
+        name: openai-api-key
+        part: body
+        regex:
+          - 'sk-(proj|svcacct|admin)?-?[A-Za-z0-9_\-]*T3BlbkFJ[A-Za-z0-9_\-]+'
+
+      - type: regex
+        name: anthropic-api-key
+        part: body
+        regex:
+          - 'sk-ant-api03-[\w\-]{93}AA'
+
+      - type: regex
+        name: anthropic-oauth-token
+        part: body
+        regex:
+          - 'sk-ant-oat01-[\w\-]{86}'
+
+      - type: regex
+        name: google-gemini-api-key
+        part: body
+        regex:
+          - 'AIzaSy[A-Za-z0-9_\-]{33}'
+
+      - type: regex
+        name: huggingface-token
+        part: body
+        regex:
+          - 'hf_[a-zA-Z0-9]{34,}'
+
+      - type: regex
+        name: xai-api-key
+        part: body
+        regex:
+          - 'xai-[A-Za-z0-9]{80}'
+
+      - type: regex
+        name: perplexity-api-key
+        part: body
+        regex:
+          - 'pplx-[A-Za-z0-9]{48}'
+
+      - type: regex
+        name: groq-api-key
+        part: body
+        regex:
+          - 'gsk_[A-Za-z0-9]{52}'
+
+      - type: regex
+        name: langsmith-api-key
+        part: body
+        regex:
+          - 'lsv2_(pt|sk)_[a-f0-9]{32}_[a-f0-9]{10}'
+
+      - type: regex
+        name: deepseek-api-key
+        part: body
+        regex:
+          - 'sk-[a-f0-9]{32}'
+
+      - type: regex
+        name: vercel-token
+        part: body
+        regex:
+          - 'vc[pioacr]_[A-Za-z0-9]{20,}'
+
+      - type: regex
+        name: supabase-secret-key
+        part: body
+        regex:
+          - 'sb_secret_[A-Za-z0-9_\-]{32,}'
+
+      - type: regex
+        name: supabase-access-token
+        part: body
+        regex:
+          - 'sbp_[a-f0-9]{40,}'
+
+      - type: regex
+        name: posthog-secret-key
+        part: body
+        regex:
+          - 'ph[srx]_[A-Za-z0-9]{32,}'
+
+      - type: regex
+        name: cloudflare-prefixed-token-2026
+        part: body
+        regex:
+          - 'cf(at|ut|k)_[A-Za-z0-9_\-]{32,}'
+
+
+      # ---------- AI / LLM provider tokens ----------
+      - type: regex
+        name: openai-api-key
+        part: body
+        regex:
+          - 'sk-[A-Za-z0-9_\-]*T3BlbkFJ[A-Za-z0-9_\-]{20,}'
+
+      - type: regex
+        name: anthropic-api-key
+        part: body
+        regex:
+          - 'sk-ant-api03-[A-Za-z0-9_\-]{93}AA'
+
+      - type: regex
+        name: anthropic-oauth-token
+        part: body
+        regex:
+          - 'sk-ant-oat01-[A-Za-z0-9_\-]{80,}'
+
+      - type: regex
+        name: google-gemini-api-key
+        part: body
+        regex:
+          - 'AIzaSy[A-Za-z0-9_\-]{33}'
+
+      - type: regex
+        name: huggingface-token
+        part: body
+        regex:
+          - 'hf_[A-Za-z0-9]{34}'
+
+      - type: regex
+        name: perplexity-api-key
+        part: body
+        regex:
+          - 'pplx-[A-Za-z0-9]{32,}'
+
+      - type: regex
+        name: xai-api-key
+        part: body
+        regex:
+          - 'xai-[A-Za-z0-9]{80}'
+
+      - type: regex
+        name: deepseek-api-key
+        part: body
+        regex:
+          - 'sk-[a-f0-9]{32}'
+
+      - type: regex
+        name: groq-api-key
+        part: body
+        regex:
+          - 'gsk_[A-Za-z0-9]{52}'
+
+      - type: regex
+        name: langsmith-api-key
+        part: body
+        regex:
+          - 'lsv2_(pt|sk)_[a-f0-9]{32}_[a-f0-9]{10}'
+
+      # ---------- Modern prefixed tokens ----------
+      - type: regex
+        name: vercel-token
+        part: body
+        regex:
+          - 'vc[pirac]_[A-Za-z0-9]{24}'
+
+      - type: regex
+        name: supabase-service-key
+        part: body
+        regex:
+          - 'sb_secret_[A-Za-z0-9_\-]{32,}'
+
+      - type: regex
+        name: supabase-publishable-or-access-token
+        part: body
+        regex:
+          - 'sb(p|publishable)_[A-Za-z0-9_\-]{32,}'
+
+      - type: regex
+        name: posthog-secret-key
+        part: body
+        regex:
+          - 'ph[srx]_[A-Za-z0-9]{43}'
+
+      - type: regex
+        name: cloudflare-prefixed-token-2026
+        part: body
+        regex:
+          - 'cf(at|ut|k)_[A-Za-z0-9_\-]{32,}'
+
+      - type: regex
+        name: doppler-token
+        part: body
+        regex:
+          - 'dp\.(pt|st|sa|ca|scim|audit)\.[A-Za-z0-9]{40,}'
+
+      - type: regex
+        name: databricks-token
+        part: body
+        regex:
+          - 'dapi[a-f0-9]{32}[0-9]?'
+
+      - type: regex
+        name: postman-api-key
+        part: body
+        regex:
+          - 'PMAK-[a-f0-9]{24}-[a-f0-9]{34}'
+
+      - type: regex
+        name: openai-project-legacy-anchor
+        part: body
+        regex:
+          - 'sk-proj-[A-Za-z0-9_\-]{20,}'
+
+    extractors:
+      - type: regex
+        regex:
+          - 'sk-[A-Za-z0-9_\\-]*T3BlbkFJ[A-Za-z0-9_\\-]{20,}'
+          - 'sk-ant-api03-[A-Za-z0-9_\\-]{93}AA'
+          - 'sk-ant-oat01-[A-Za-z0-9_\\-]{80,}'
+          - 'AIzaSy[A-Za-z0-9_\\-]{33}'
+          - 'hf_[A-Za-z0-9]{34}'
+          - 'pplx-[A-Za-z0-9]{32,}'
+          - 'xai-[A-Za-z0-9]{80}'
+          - 'gsk_[A-Za-z0-9]{52}'
+          - 'lsv2_(pt|sk)_[a-f0-9]{32}_[a-f0-9]{10}'
+          - 'vc[pirac]_[A-Za-z0-9]{24}'
+          - 'sb_secret_[A-Za-z0-9_\\-]{32,}'
+          - 'ph[srx]_[A-Za-z0-9]{43}'
+          - 'cf(at|ut|k)_[A-Za-z0-9_\\-]{32,}'
+          - 'dp\\.(pt|st|sa|ca|scim|audit)\\.[A-Za-z0-9]{40,}'
+          - 'dapi[a-f0-9]{32}[0-9]?'
+          - 'PMAK-[a-f0-9]{24}-[a-f0-9]{34}'
+          - 'AKIA[0-9A-Z]{16}'
+          - 'AIza[0-9A-Za-z\-_]{35}'
+          - 'ya29\.[0-9A-Za-z\-_]+'
+          - 'xox[pboa]-[0-9]{12}-[0-9]{12}-[0-9]{12}-[a-z0-9]{32}'
+          - 'sk_live_[0-9a-zA-Z]{24}'
+          - 'sk_live_[0-9a-z]{32}'
+          - 'rk_live_[0-9a-zA-Z]{24}'
+          - 'sq0atp-[0-9A-Za-z\-_]{22}'
+          - 'sq0csp-[0-9A-Za-z\-_]{43}'
+          - 'sq0[a-z]{3}-[0-9A-Za-z\-_]{22,43}'
+          - 'EAAA[a-zA-Z0-9_\-]{60}'
+          - 'SK[0-9a-fA-F]{32}'
+          - 'AC[a-zA-Z0-9_\-]{32}'
+          - 'key-[0-9a-zA-Z]{32}'
+          - '[0-9a-f]{32}-us[0-9]{1,2}'
+          - 'SG\.[a-zA-Z0-9_\-]{22}\.[a-zA-Z0-9_\-]{43}'
+          - 'EAACEdEose0cBA[0-9A-Za-z]+'
+          - 'access_token\$production\$[0-9a-z]{16}\$[0-9a-f]{32}'
+          - 'gh[pousr]_[0-9A-Za-z]{36}'
+          - 'github_pat_[0-9A-Za-z]{22}_[0-9A-Za-z]{59}'
+          - 'glpat-[0-9A-Za-z\-_]{20}'
+          - 'npm_[0-9A-Za-z]{36}'
+          - '[0-9]{8,10}:AA[0-9A-Za-z\-_]{33}'
+          - 'v1\.0-[a-f0-9]{24}-[a-f0-9]{146}'
+          - 'shp(at|ca|pa|ss)_[a-fA-F0-9]{32}'
+          - 'sk\.eyJ[a-zA-Z0-9_\-]+\.[a-zA-Z0-9_\-]+'
+          - 'amzn\.mws\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
+          - 'https://hooks\.slack\.com/services/T[a-zA-Z0-9_]{8}/B[a-zA-Z0-9_]{8}/[a-zA-Z0-9_]{24}'
+          - 'sk-(proj|svcacct|admin)?-?[A-Za-z0-9_\\-]*T3BlbkFJ[A-Za-z0-9_\\-]+'
+          - 'sk-ant-api03-[\\w\\-]{93}AA'
+          - 'sk-ant-oat01-[\\w\\-]{86}'
+          - 'AIzaSy[A-Za-z0-9_\\-]{33}'
+          - 'hf_[a-zA-Z0-9]{34,}'
+          - 'xai-[A-Za-z0-9]{80}'
+          - 'pplx-[A-Za-z0-9]{48}'
+          - 'gsk_[A-Za-z0-9]{52}'
+          - 'lsv2_(pt|sk)_[a-f0-9]{32}_[a-f0-9]{10}'
+          - 'vc[pioacr]_[A-Za-z0-9]{20,}'
+          - 'sb_secret_[A-Za-z0-9_\\-]{32,}'
+          - 'sbp_[a-f0-9]{40,}'
+          - 'ph[srx]_[A-Za-z0-9]{32,}'
+          - 'cf(at|ut|k)_[A-Za-z0-9_\\-]{32,}'
+          - '[a-z0-9.-]+\.firebaseio\.com'
